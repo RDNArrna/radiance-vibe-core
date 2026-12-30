@@ -1,0 +1,8 @@
+--- a/src/shader/world/ray_tracing/internal/advanced/configs.json
++++ b/src/shader/world/ray_tracing/internal/advanced/configs.json
+@@ -1,4 +1,5 @@
+ {
++    "r43_repeatable_post_scene_copy_v1": true,
+   "radiance": {
+     "shader_pack": true,
+     "display_name": "§8§kXX §r§b§lAdvanced§r §8§kXX§r"

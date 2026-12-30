@@ -1,0 +1,246 @@
+{
+  "native": {
+    "upstream": "https://github.com/Minecraft-Radiance/MCVR",
+    "commit": "6719d74e48e9073b5462a60b8779430150e36070",
+    "stages": [
+      {
+        "name": "001-mcvr-native-general.patch",
+        "sha256": "6807f037bd3e8e1fb0a1c1a6e3a48e09dd309956e72916640296fe409530c9c0",
+        "files": {
+          "VIBE-MODIFICATION-NOTICE.zh-CN.md": {
+            "before": null,
+            "after": "f7861e5dcab2b66f626eeb6284120b3fdf4644b8ccc4f6227960ec617291a3e6"
+          },
+          "src/core/middleware/com_radiance_client_opengl_ui_OpenGLUiProxy.cpp": {
+            "before": "7231fb82a39d485006095e4657172a23bc491d6d2270f223f70f852557276b2a",
+            "after": "e71736a95c55fa6f1a507b81e001a1a1ed2f28b6ad06b2fa9b73451d8ae78f1c"
+          },
+          "src/core/middleware/com_radiance_client_proxy_world_VistaProxy.cpp": {
+            "before": "baf97729ee1602113fa3ee89809266584d3269ae1eec957dd15bdd363c71317c",
+            "after": "02c2f29eb6a4d253de0b38612986e89ea8563a0035f976f6ea7f45ab7a6642cd"
+          },
+          "src/core/middleware/dh_packed_vertex.hpp": {
+            "before": null,
+            "after": "a90411b124cc1ca7ff305927835eb6f784e73f49c5e888a77f13b7e877c39d14"
+          },
+          "src/core/render/chunks.cpp": {
+            "before": "4109d0423706384ccb324e2315ad3485ae556a192c78275a7e120dd17208fd70",
+            "after": "3cebfc3421e6789ddad1624e99a2497d133ca4a42060c8f250e64fe643287558"
+          },
+          "src/core/render/chunks.hpp": {
+            "before": "ea1ac0ab121c72ceabd0778c881a8ee71850334cb4c5aa59299468de7a11735f",
+            "after": "bb7d3d81e59412bf5241096867d125b5a806c71af139f03c3fad65f8145e947e"
+          },
+          "src/core/render/dh_shadow.hpp": {
+            "before": null,
+            "after": "c4511c19921b6cc28304cee4f1b1f820ab0ca15198d2ddb60a4c545576af79a5"
+          },
+          "src/core/render/entities.cpp": {
+            "before": "e918924ed63f51fa6f43c8d87b6991b43ac34a692803703e46fd6b529a5aa819",
+            "after": "89fba9d03527ffdea4f80929e6075feb8cc21a096b93d6ee485e14a08d977883"
+          },
+          "src/core/render/entities.hpp": {
+            "before": "41a2d17e4255624b4910464c41eaf186564a404b3d991b322dbf12eb3e18ce41",
+            "after": "5902cdee5fe335a2f43da3a6e9a0c484b9fc4952bfbe3289791985594c9ecdb4"
+          },
+          "src/core/render/entity_capacity_low_water.hpp": {
+            "before": null,
+            "after": "847002e82575efb197f3453a3d4a42b77f3c2c73f297ea9187cf1ef27ac54ad8"
+          },
+          "src/core/render/frame_generation.cpp": {
+            "before": "c33beff9d839b61bbc6a6b3a9451ea93b7cd560448087e5d3ac67b697b443725",
+            "after": "81f6fc23b5ffa4b32d4ab831e8030d9eb10511863d2e2aaea5f32aba077cc798"
+          },
+          "src/core/render/frame_generation.hpp": {
+            "before": "7d184cac02badf5925f472429aa481748fc8b536e214e28cbcaa3c9d171190cc",
+            "after": "1eea343f651b3e538a43399ab73bb8be539d64877589a3612f4656af8975e6ed"
+          },
+          "src/core/render/modules/world/dlss/dlss_rr_module.cpp": {
+            "before": "d21ba21627136602dc5bff5bba29e16c4be34390bc0da00affb7ea6016cbcf67",
+            "after": "71809a98c8d9439a85ca8b981117bc99043f1c30925dd4c6f2eb360c8653dd4c"
+          },
+          "src/core/render/modules/world/dlss/dlss_rr_module.hpp": {
+            "before": "b4608c349fb74c1a7182ecdecb214ba910caee59d0868d070ce20c00e2518406",
+            "after": "a822e9b41d849fd0ab291528009b919cfd6586a9b3a43ecf5ab65d04dccec46a"
+          },
+          "src/core/render/modules/world/dlss/rr_guide_fusion.hpp": {
+            "before": null,
+            "after": "445d2b33476a82e0994b5afe4e2281c625ee6792a2605c979a83e02f07072224"
+          },
+          "src/core/render/modules/world/main_render/main_render_module.cpp": {
+            "before": "181f0888c5832b9480fb246ae126a20c9374110b96c265a947ed184ae3484724",
+            "after": "449539d5e8f7ab4011bea3e2e2485ca26c38a32d0137cb609a0d253ed2f62739"
+          },
+          "src/core/render/modules/world/main_render/submodules/chunk_address_reuse.hpp": {
+            "before": null,
+            "after": "db4ccf96c871e6ffc55601827c03ef7cd473e667f22ee0e5772cbe8050b707c6"
+          },
+          "src/core/render/modules/world/main_render/submodules/entity_history_match.hpp": {
+            "before": null,
+            "after": "979d627f8e8b71269d07da86011ba69aeb36ad57d38fffa11864d286730f9c87"
+          },
+          "src/core/render/modules/world/main_render/submodules/world_prepare.cpp": {
+            "before": "724561d76dc16a678fa516f13261310a51309a9a3f41ba016732b4341bd47d23",
+            "after": "0134ab7d514f43e4a2fa1dca15de866521d39e637cc3e93adb0b03f61064861a"
+          },
+          "src/core/render/modules/world/main_render/submodules/world_prepare.hpp": {
+            "before": "3310cf196091976d76621bf5f5d72f49eb75f6ed6d66265557c69ef56b01be08",
+            "after": "5a3de2a2752d7785da3dfe55c639a4d536601658706e6647c96ab48a36c40c79"
+          },
+          "src/core/render/modules/world/post_render/post_render_module.cpp": {
+            "before": "c05561850f06e1d9afbd5ce7a1fcd78e5ab5895d835cc1afa727bf1eb688bda6",
+            "after": "327d049f42a6d3edbcc98f6ca296b2c2238790a54322bdb81b891fcfadd7d822"
+          },
+          "src/core/render/modules/world/post_render/post_scene_copy_reuse.hpp": {
+            "before": null,
+            "after": "ecf9569aeba4cbc89324eaab267be45b4a0bd635f8d8a758aa488cf17b1e0ad4"
+          },
+          "src/core/render/modules/world/shader_pack/shader_pack.cpp": {
+            "before": "4815725c2b2f58400fb8f2241402d165514de936a6e0bad41878bb4bb31eddd6",
+            "after": "e186614065443936f60487a57bcfd1b86a5233bd081cb731d4ecafd259aebf09"
+          },
+          "src/core/render/modules/world/shader_pack/shader_pack.hpp": {
+            "before": "72bb88c522105a66d5a580b9f76b8df71e2259ae5b4bf558837891941b6df2c5",
+            "after": "fe19a6dcf4db9d572189f8f1ee0a34625820390fa25f97d472abc552a4ba5e8a"
+          },
+          "src/core/render/near_rc3.hpp": {
+            "before": null,
+            "after": "935fd057ef59682aec1d5f1f8214b4dcb39290a30daebcd3c58fae72c584042c"
+          },
+          "src/core/render/pipeline.cpp": {
+            "before": "4ec8840a758480221971e95a1a9fd781c1f62d01ee0b8e7c67f4c537cd4ba39e",
+            "after": "d68b89f6d1102ac17e9977109333cfc4e1b1b220cffd1886ad97653187bca651"
+          },
+          "src/core/render/r40_frame_timing.hpp": {
+            "before": null,
+            "after": "37e3cde919e73d6eb97f90aed7327cd3402750abc002812c324a59244d392181"
+          },
+          "src/core/render/render_framework.cpp": {
+            "before": "060e184479b6e9106506a6897f789d4e97cbe4507957e921ba9f32a93adbb633",
+            "after": "512efb7e641191248f71373c077034e1781bdd69285b435662c01958b62c8de6"
+          },
+          "src/core/render/render_framework.hpp": {
+            "before": "8458c7147daffe9821d758152ada957bc1bb253807c870cb763269fd85c2bd18",
+            "after": "f142f9d3155e948c2512ea244b4b2d091181572b95531675335a3fb3a63a4ea6"
+          },
+          "src/core/render/textures.cpp": {
+            "before": "00dbde01a11d3297e46766216702f1e40b623f22175181cb3c8056d6b23886d9",
+            "after": "0dac15cda380b898c2d88467aca9922dd454dcf76aec4b4a28077d4f63bee0f4"
+          },
+          "src/core/render/textures.hpp": {
+            "before": "e892742358250709aedef397e7856ada78a2b595d8e01517fbd27fac5550a09f",
+            "after": "a31c361ebcb50c815615623f032c7bdf442d43007819e16cef3ccc4a3bb92f2a"
+          },
+          "src/core/render/vista.cpp": {
+            "before": "0a0a77e04f75d9346ec27f8617f2606f0a6e95aaaf8ebcc61f895f38b0c96199",
+            "after": "7459b308911c39eca224d663534fabeeb98090958d813b5d639d38aa0cb1a5de"
+          },
+          "src/core/render/vista.hpp": {
+            "before": "9cc65a0c26b5659fa6f4f465b783fc2b6178fd94e8f5e7b02c88563b872f64e2",
+            "after": "228b43d938edeb931345523bd38ac2e38e20e807d28c2eeea576b73af22da621"
+          },
+          "src/core/render/vista_selection.hpp": {
+            "before": null,
+            "after": "436e2e6817606941f4c96cedfa063bfa5ec7bb490a72d182237a75584e7ac582"
+          },
+          "src/core/vulkan/as.cpp": {
+            "before": "23da6f669e2d19a17b0b68f3a8b495ba2892b1bb6688f4945b885ae2dd0d15e0",
+            "after": "f52d6b9b5f12331acfd66e2de2c78357949c0d73a6dff99b618f937b7dd1ed3e"
+          },
+          "src/core/vulkan/buffer.cpp": {
+            "before": "ee66a4d2b6e45b15ad76d3848c9d3a4aba006fc8f405c2fd008081f7e4b06f07",
+            "after": "0300ea502ea697f8046463e4d6db1b868dc86d68db813ec680c3c86631963f1a"
+          },
+          "src/core/vulkan/buffer.hpp": {
+            "before": "e4409263e63291977206289e1da0c5980da1281e490516c12261b2483cb10336",
+            "after": "1d95ec411e4a383c02f745e2789a9f3a674039e6d880470e6d60d48c2f1ea99c"
+          },
+          "src/core/vulkan/r42_staging_prefix_stats.hpp": {
+            "before": null,
+            "after": "ef6a8527f1a0842f7af81e8f5df00d7d26e94294d2dba394c3a12c8cf46f5dc9"
+          },
+          "src/core/vulkan/staging_prefix_capacity.hpp": {
+            "before": null,
+            "after": "3ab5ea25fdc7f05dfcfe6f5c86bdc0d7fd860d842065d870f0cf2148870c8f22"
+          },
+          "src/core/vulkan/swapchain.hpp": {
+            "before": "39c70633f8f59b83c5988a99a65330f444d148563d0ddb116130dda9a43c4589",
+            "after": "cd51aa7716dbda25224a826f191a40b16340a1fdca983f2c8d2b937dc65d872d"
+          },
+          "src/core/vulkan/vma.cpp": {
+            "before": "ead0f5eb4b109288b4a5e478b0a442883bdfebefb916558ed5ebb6b8299ccc29",
+            "after": "28fffc0e2951453335d323cb2a20677384963625549e02a5a350e6325e068fef"
+          },
+          "src/core/vulkan/vma.hpp": {
+            "before": "255fbd18a39abbbdf76b844f616d647299c9b7123a604193773fcf63b55cf227",
+            "after": "dd91eb1118eb8c42ab501ae65606ca0eb7c4e3d73d5fb30755a2c0aa3d34941b"
+          },
+          "src/core/vulkan/vma_snapshot.hpp": {
+            "before": null,
+            "after": "e7237b30d2662168be73375141a813ded6292827291b7a48383df4a4de42e3dc"
+          },
+          "src/shader/world/ray_tracing/chunk_section_handoff_fullgrid.comp": {
+            "before": null,
+            "after": "88682d5428b93b9ef506f88b67ebd31bbe5db36ecd28689b101b7711e98caae5"
+          },
+          "src/shader/world/ray_tracing/chunk_section_handoff_rc1.comp": {
+            "before": null,
+            "after": "8a1dc4aaf3294891400ecba7dec9a264ef1d94dfbf272464064fffea65f7a357"
+          },
+          "src/shader/world/upscaler/upscale_rr_guides_fused.comp": {
+            "before": null,
+            "after": "cc1212056c46164d6d9dd6beac19a0eacfb57f5ae002008c2d8c788ac644e9b8"
+          }
+        }
+      }
+    ],
+    "optional": [
+      {
+        "name": "003-optional-public-advanced-post-copy.patch",
+        "sha256": "c0f743d07ef27910f68c04edd4b4a9ec5ff033b9709380339afd65f928b25330",
+        "files": {
+          "src/shader/world/ray_tracing/internal/advanced/configs.json": {
+            "before": "bc4596e69fd15972022e460855ab511fd7f78175e2b5d5c059ace46e099f7722",
+            "after": "71c5fbc4b20d647c7eed7862ab57736cb562099b2d74eb09e372a4300edc0c1f"
+          }
+        }
+      }
+    ],
+    "optionalGuard": {
+      "src/shader/world/ray_tracing/internal/advanced/output/post/copy.frag": "6a1acc1cab3c0ff7ac462385e34f954175850d6dd893768397345ed60a10e15b"
+    }
+  },
+  "java": {
+    "upstream": "https://github.com/Minecraft-Radiance/Radiance",
+    "commit": "fd9ebe696dfa388f5bfe1d67c94657d7a3a2927a",
+    "stages": [
+      {
+        "name": "002-radiance-pbr-texture-lifetime.patch",
+        "sha256": "6c345ec8097b835b19ba2f27927f61a5d425a9ed72e7afe9701614061fb46cf9",
+        "files": {
+          "VIBE-MODIFICATION-NOTICE.zh-CN.md": {
+            "before": null,
+            "after": "f7861e5dcab2b66f626eeb6284120b3fdf4644b8ccc4f6227960ec617291a3e6"
+          },
+          "src/main/java/com/radiance/client/texture/AuxiliaryTextureReloader.java": {
+            "before": "1a108af0d55020dc2df20450f7bd5c6229e5fa8b1cd4a7c75d024225950b9e85",
+            "after": "6c8b545f4818382ec0ae8eca158b3e8655582cc7c27e83c3880843b2a79b57b0"
+          },
+          "src/main/java/com/radiance/client/texture/AuxiliaryTextures.java": {
+            "before": "ea00030e13b96bbe4e2e063989c6b5882f26d5176b83fc2550c30fef6384c91f",
+            "after": "27cbc5640f2a53570c6aa6903a498e6473ce421c08c66797b2dd85ca6a4b2f44"
+          },
+          "src/main/java/com/radiance/mixins/opengl_ui/OpenGLUiAbstractTextureMixins.java": {
+            "before": "a339c6810d8a45a4827d2a67df50ca69ae3a2cac1f735124dc5c866d81a361a9",
+            "after": "e3a27ee083d6d8c89cf7c0afd754fae51bcdc18916d23c82d1ad783d4cdae209"
+          },
+          "src/main/java/com/radiance/mixins/opengl_ui/OpenGLUiTextureUtilMixins.java": {
+            "before": "1a9d951344d45e7ed29f30bb659cce1ca27a7289b7a448d17a40057a0b81ec5a",
+            "after": "43fb9e3aeac14a7f152c513461f7a568796ec3898e9f641276679e0e4b00b780"
+          }
+        }
+      }
+    ]
+  },
+  "license": "GPL-3.0-only for GPL-derived portions; retain upstream exceptions; no third-party binaries or proprietary pack content in archive"
+}

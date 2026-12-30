@@ -1,0 +1,378 @@
+--- /dev/null
++++ b/VIBE-MODIFICATION-NOTICE.zh-CN.md
+@@ -0,0 +1,4 @@
++本源码由 Minecraft-Radiance 开源项目衍生，并在 2026-12-30 做了 AI 协作修改。
++全程 Vibe Coding / AI 协作开发；不是 Radiance、ITRP、Minecraft 或 NVIDIA 官方发行。
++保留上游著作权、许可及声明。衍生的 GPL 部分按 GNU GPL v3 许可。
++此处仅包含通用源码修改，尚无本公开组合的 Windows/RTX 完整验证；不含或授予其他光影、资源包、模型、运行库的版权。
+--- a/src/main/java/com/radiance/client/texture/AuxiliaryTextureReloader.java
++++ b/src/main/java/com/radiance/client/texture/AuxiliaryTextureReloader.java
+@@ -12,8 +12,17 @@
+     public CompletableFuture<Void> reload(PreparationBarrier synchronizer, ResourceManager manager,
+         ProfilerFiller prepareProfiler, ProfilerFiller applyProfiler, Executor prepareExecutor,
+         Executor applyExecutor) {
+-        return AuxiliaryTextures.decodeImagesAsync(manager, prepareExecutor)
+-            .thenCompose(synchronizer::wait)
++        CompletableFuture<AuxiliaryTextures.DecodedAuxiliaryImages> prepared =
++            AuxiliaryTextures.decodeImagesAsync(manager, prepareExecutor);
++        CompletableFuture<Void> applied = prepared.thenCompose(synchronizer::wait)
+             .thenAcceptAsync(AuxiliaryTextures::applyDecodedImages, applyExecutor);
++        // Includes barrier failure, cancellation and a rejected apply
++        // executor. If registration is still pending, wait for the owner.
++        applied.whenComplete((unused, failure) -> {
++            if (failure != null) {
++                prepared.thenAccept(AuxiliaryTextures.DecodedAuxiliaryImages::close);
++            }
++        });
++        return applied;
+     }
+ }
+--- a/src/main/java/com/radiance/client/texture/AuxiliaryTextures.java
++++ b/src/main/java/com/radiance/client/texture/AuxiliaryTextures.java
+@@ -15,6 +15,9 @@
+ import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.Collections;
++import java.util.HashSet;
++import java.util.HashMap;
++import java.util.Set;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.concurrent.CompletableFuture;
+@@ -37,6 +40,13 @@
+     private static final List<AuxiliaryTextures> AUXILIARY_TEXTURES = Collections.unmodifiableList(
+         Arrays.stream(values()).collect(Collectors.toList()));
+     private static final Object decodedImageCacheLock = new Object();
++    // Optional diagnostics, disabled by default; these are NativeImage pixel
++    // bytes in system memory, not JDK heap usage or GPU memory.
++    private static final boolean reportMemory = Boolean.getBoolean("radiance.r42.memory");
++    private static final Set<AlignedImageKey> identityShares = reportMemory ? new HashSet<>() : Collections.emptySet();
++    private static long identityShareBytes;
++    private static long nextMemorySampleNanos;
++
+     private static final Map<BaseImageKey, DecodedImageLevels> decodedImageLevelsByKey = new ConcurrentHashMap<>();
+     private static final Map<AlignedImageKey, NativeImage> alignedImagesByKey =
+         new ConcurrentHashMap<>();
+@@ -106,6 +116,11 @@
+             }
+             decodedImageLevelsByKey.clear();
+             closeCachedImages(alignedImagesByKey);
++            if (reportMemory) {
++                identityShares.clear();
++                identityShareBytes = 0L;
++                nextMemorySampleNanos = 0L;
++            }
+             uploadRegionsByKey.clear();
+             for (AuxiliaryTextures auxiliaryTexture : AUXILIARY_TEXTURES) {
+                 auxiliaryTexture.releaseAllocatedTextures();
+@@ -267,6 +282,48 @@
+         return auxiliaryTarget;
+     }
+ 
++    // Called on the actual GL deletion thread; release only companions owned by this generation.
++    // Keep shared decoded/aligned resource images: they may still be used by other base textures.
++    public static void releaseBaseTexture(TextureTarget base) {
++        if (base == null) {
++            return;
++        }
++        TextureTracker.Texture current = TextureTracker.GLID2Texture.get(base.id());
++        if (current != null && current.generation() != base.generation()) {
++            return;
++        }
++        uploadRegionsByKey.keySet().removeIf(key -> key.baseTextureId() == base.id()
++            && key.targetTexture().generation() <= base.generation());
++        for (AuxiliaryTextures auxiliary : AUXILIARY_TEXTURES) {
++            auxiliary.releaseOwnedTexture(base);
++        }
++    }
++
++    private synchronized void releaseOwnedTexture(TextureTarget base) {
++        int baseId = base.id();
++        long ownerGeneration = preparedBaseGenerationsByBaseTextureId.getOrDefault(baseId, -1L);
++        if (ownerGeneration < 0L || ownerGeneration > base.generation()) {
++            return;
++        }
++        Integer auxiliaryId = allocatedTextureIdsByBaseTextureId.remove(baseId);
++        preparedBaseGenerationsByBaseTextureId.remove(baseId);
++        auxiliaryBindingsByBaseTextureId.computeIfPresent(baseId,
++            (id, binding) -> binding.base().generation() <= base.generation() ? null : binding);
++        if (auxiliaryId == null || auxiliaryId == baseId) {
++            return;
++        }
++        TextureTarget auxiliary = new TextureTarget(auxiliaryId, ownerGeneration);
++        if (!TextureTracker.isCurrent(auxiliary)) {
++            return; // stale owner: never delete a potentially recycled GL name
++        }
++        // The native release retains an old VkImage/sampler for in-flight frames; the
++        // generation-aware Java upload queue will discard stale companion uploads.
++        TextureProxy.releaseTexture(auxiliaryId);
++        if (UiBackendBuildConfig.OPENGL_UI) {
++            TextureUtil.releaseTextureId(auxiliaryId);
++        }
++    }
++
+     private synchronized void releaseAllocatedTextures() {
+         for (int textureId : allocatedTextureIdsByBaseTextureId.values()) {
+             TextureProxy.releaseTexture(textureId);
+@@ -303,12 +360,27 @@
+         synchronized (decodedImageCacheLock) {
+             NativeImage cached = alignedImagesByKey.get(key);
+             if (cached != null) {
++                reportMemoryLocked(false);
+                 return cached;
+             }
+ 
+             NativeImage decodedLevel = this.getDecodedImageLevels(identifier).getImage(level);
+             if (decodedLevel == null) {
+                 return null;
++            }
++
++            // The exact R41 alignTo returns the input unchanged when all
++            // three properties match; createUploadRegion/EmissionRecorder only
++            // read pixels. Borrow the decoded owner's image directly. Do NOT
++            // put that borrowed image into the separately closed aligned map.
++            if (decodedLevel.getWidth() == source.getWidth()
++                && decodedLevel.getHeight() == source.getHeight()
++                && decodedLevel.format() == source.format()) {
++                if (reportMemory && identityShares.add(key)) {
++                    identityShareBytes += imageBytes(decodedLevel);
++                }
++                reportMemoryLocked(false);
++                return decodedLevel;
+             }
+ 
+             NativeImage copiedImage = null;
+@@ -324,6 +396,7 @@
+                     copiedImage = null;
+                 }
+                 alignedImagesByKey.put(key, alignedImage);
++                reportMemoryLocked(false);
+                 return alignedImage;
+             } catch (RuntimeException | Error e) {
+                 if (alignedImage != null && alignedImage != copiedImage) {
+@@ -337,6 +410,29 @@
+         }
+     }
+ 
++    private static long imageBytes(NativeImage image) {
++        return (long) image.getWidth() * image.getHeight() * image.format().components();
++    }
++
++    // Caller always holds the same cache lock as the image owners.
++    private static void reportMemoryLocked(boolean force) {
++        if (!reportMemory) { return; }
++        long now = System.nanoTime();
++        if (!force && now < nextMemorySampleNanos) { return; }
++        nextMemorySampleNanos = now + 5_000_000_000L;
++        long decodedBytes = 0L, alignedBytes = 0L, decodedCount = 0L;
++        for (DecodedImageLevels levels : decodedImageLevelsByKey.values()) {
++            if (levels.levels == null) { continue; }
++            for (NativeImage image : levels.levels) {
++                if (image != null) { decodedBytes += imageBytes(image); ++decodedCount; }
++            }
++        }
++        for (NativeImage image : alignedImagesByKey.values()) { alignedBytes += imageBytes(image); }
++        System.err.printf("[R42AuxRAM] decoded=%d decodedBytes=%d aligned=%d alignedBytes=%d identityShared=%d avoidedPixelBytes=%d uploadRegionKeys=%d%n",
++            decodedCount, decodedBytes, alignedImagesByKey.size(), alignedBytes,
++            identityShares.size(), identityShareBytes, uploadRegionsByKey.size());
++    }
++
+     private static boolean isUploadCandidatePath(String path) {
+         return path.contains("textures/block")
+             || path.contains("textures/item")
+@@ -398,45 +494,67 @@
+ 
+     public static CompletableFuture<DecodedAuxiliaryImages> decodeImagesAsync(
+         ResourceManager resourceManager, Executor decodeExecutor) {
+-        List<CompletableFuture<DecodedAuxiliaryImage>> decodeFutures = new ArrayList<>();
+-        Map<ResourceLocation, Resource> auxiliaryResources = resourceManager.listResources("textures",
+-            identifier -> classifyAuxiliaryResource(identifier) != null);
+-
+-        for (Map.Entry<ResourceLocation, Resource> resourceEntry : auxiliaryResources.entrySet()) {
+-            AuxiliaryTextures auxiliaryTexture = classifyAuxiliaryResource(resourceEntry.getKey());
+-            if (auxiliaryTexture == null) {
+-                continue;
+-            }
+-            BaseImageKey imageKey = auxiliaryTexture.toBaseImageKey(resourceEntry.getKey());
+-            Resource resource = resourceEntry.getValue();
+-            decodeFutures.add(CompletableFuture.supplyAsync(
+-                () -> decodeAuxiliaryImage(imageKey, resource), decodeExecutor));
+-        }
+-
+-        CompletableFuture<Void> allDecodedImages = CompletableFuture.allOf(
+-            decodeFutures.toArray(CompletableFuture[]::new));
+-        return allDecodedImages.thenApply(unused -> {
+-            DecodedAuxiliaryImages decodedImages = new DecodedAuxiliaryImages();
+-            for (CompletableFuture<DecodedAuxiliaryImage> future : decodeFutures) {
+-                decodedImages.add(future.join());
+-            }
+-            return decodedImages;
++        // A single owner exists from the first submitted job until render-thread adoption.
++        DecodedAuxiliaryImages decodedImages = new DecodedAuxiliaryImages();
++        CompletableFuture<DecodedAuxiliaryImages> result = new CompletableFuture<>();
++        result.whenComplete((images, failure) -> {
++            if (failure != null) {
++                decodedImages.close();
++            }
+         });
++
++        List<CompletableFuture<Void>> decodeFutures = new ArrayList<>();
++        try {
++            Map<ResourceLocation, Resource> auxiliaryResources = resourceManager.listResources("textures",
++                identifier -> classifyAuxiliaryResource(identifier) != null);
++            for (Map.Entry<ResourceLocation, Resource> resourceEntry : auxiliaryResources.entrySet()) {
++                AuxiliaryTextures auxiliaryTexture = classifyAuxiliaryResource(resourceEntry.getKey());
++                if (auxiliaryTexture == null) {
++                    continue;
++                }
++                BaseImageKey imageKey = auxiliaryTexture.toBaseImageKey(resourceEntry.getKey());
++                Resource resource = resourceEntry.getValue();
++                decodeFutures.add(CompletableFuture.runAsync(() -> {
++                    decodedImages.add(decodeAuxiliaryImage(imageKey, resource));
++                }, decodeExecutor));
++            }
++        } catch (RuntimeException | Error submissionFailure) {
++            // Earlier workers may still be running. The closed owner rejects and
++            // closes any late arrivals; don't cancel workers that might be decoding.
++            result.completeExceptionally(submissionFailure);
++            return result;
++        }
++
++        CompletableFuture.allOf(decodeFutures.toArray(CompletableFuture[]::new))
++            .whenComplete((unused, failure) -> {
++                if (failure != null) {
++                    result.completeExceptionally(failure);
++                } else if (!result.complete(decodedImages)) {
++                    decodedImages.close();
++                }
++            });
++        return result;
+     }
+ 
+     private static DecodedAuxiliaryImage decodeAuxiliaryImage(BaseImageKey baseImageKey, Resource resource) {
++        NativeImage image = null;
+         try (InputStream inputStream = resource.open()) {
+-            NativeImage image = NativeImage.read(inputStream);
++            image = NativeImage.read(inputStream);
+             return new DecodedAuxiliaryImage(baseImageKey, new DecodedImageLevels(new NativeImage[] {image}));
+         } catch (IOException e) {
++            // Also covers InputStream.close failing after read succeeded.
++            if (image != null) { image.close(); }
+             throw new RuntimeException(e);
++        } catch (RuntimeException | Error e) {
++            if (image != null) { image.close(); }
++            throw e;
+         }
+     }
+ 
+     public static void applyDecodedImages(DecodedAuxiliaryImages decodedImages) {
+         synchronized (decodedImageCacheLock) {
+-            clearDecodedImageCache();
+-            decodedImageLevelsByKey.putAll(decodedImages.imageLevelsByKey);
++            decodedImages.adopt();
++            reportMemoryLocked(true);
+         }
+     }
+ 
+@@ -502,12 +620,51 @@
+ 
+     private record DecodedAuxiliaryImage(BaseImageKey baseImageKey, DecodedImageLevels imageLevels) {}
+ 
+-    public static final class DecodedAuxiliaryImages {
+-
+-        private final Map<BaseImageKey, DecodedImageLevels> imageLevelsByKey = new ConcurrentHashMap<>();
+-
+-        private void add(DecodedAuxiliaryImage decodedImage) {
+-            this.imageLevelsByKey.put(decodedImage.baseImageKey(), decodedImage.imageLevels());
++    public static final class DecodedAuxiliaryImages implements AutoCloseable {
++
++        private final Map<BaseImageKey, DecodedImageLevels> imageLevelsByKey = new HashMap<>();
++        private boolean closed;
++
++        private static void freeLevels(DecodedImageLevels owner) {
++            if (owner == null || owner.levels == null) { return; }
++            for (NativeImage image : owner.levels) {
++                if (image != null) { image.close(); }
++            }
++        }
++
++        private synchronized void add(DecodedAuxiliaryImage decodedImage) {
++            if (closed) {
++                freeLevels(decodedImage.imageLevels());
++                return;
++            }
++            freeLevels(imageLevelsByKey.put(decodedImage.baseImageKey(), decodedImage.imageLevels()));
++        }
++
++        // Caller holds decodedImageCacheLock. Cancellation cannot take
++        // ownership during the move. Successful publication never frees
++        // pixels later used by cached upload-region pointers.
++        private synchronized void adopt() {
++            if (closed) {
++                throw new IllegalStateException("Decoded texture reload no longer owns its images");
++            }
++            clearDecodedImageCache();
++            var entries = imageLevelsByKey.entrySet().iterator();
++            while (entries.hasNext()) {
++                var entry = entries.next();
++                decodedImageLevelsByKey.put(entry.getKey(), entry.getValue());
++                entries.remove();
++            }
++            closed = true;
++        }
++
++        @Override
++        public synchronized void close() {
++            if (closed) { return; }
++            closed = true;
++            for (DecodedImageLevels owner : imageLevelsByKey.values()) {
++                freeLevels(owner);
++            }
++            imageLevelsByKey.clear();
+         }
+ 
+     }
+--- a/src/main/java/com/radiance/mixins/opengl_ui/OpenGLUiAbstractTextureMixins.java
++++ b/src/main/java/com/radiance/mixins/opengl_ui/OpenGLUiAbstractTextureMixins.java
+@@ -37,10 +37,4 @@
+                 : VulkanConstants.VkSamplerMipmapMode.VK_SAMPLER_MIPMAP_MODE_NEAREST.getValue());
+     }
+ 
+-    @Inject(method = "releaseId()V", at = @At(value = "HEAD"))
+-    public void releaseNativeTexture(CallbackInfo ci) {
+-        if (id >= 0) {
+-            TextureProxy.releaseTexture(id);
+-        }
+-    }
+ }
+--- a/src/main/java/com/radiance/mixins/opengl_ui/OpenGLUiTextureUtilMixins.java
++++ b/src/main/java/com/radiance/mixins/opengl_ui/OpenGLUiTextureUtilMixins.java
+@@ -3,6 +3,8 @@
+ import com.mojang.blaze3d.platform.NativeImage;
+ import com.mojang.blaze3d.platform.TextureUtil;
+ import com.radiance.client.proxy.vulkan.TextureProxy;
++import com.radiance.client.texture.AuxiliaryTextures;
++import com.radiance.client.texture.TextureTracker;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -10,6 +12,19 @@
+ 
+ @Mixin(TextureUtil.class)
+ public class OpenGLUiTextureUtilMixins {
++
++    // Follow the actual GL delete, including AbstractTexture's deferred render-thread release.
++    // A companion's raw delete re-enters here only after its tracked generation was removed.
++    @Inject(method = "releaseTextureId(I)V", at = @At("TAIL"), remap = false)
++    private static void releaseNativeImage(int id, CallbackInfo ci) {
++        TextureTracker.Texture current = TextureTracker.GLID2Texture.get(id);
++        if (current == null) {
++            return;
++        }
++        TextureTracker.TextureTarget target = new TextureTracker.TextureTarget(id, current.generation());
++        TextureProxy.releaseTexture(id);
++        AuxiliaryTextures.releaseBaseTexture(target);
++    }
+ 
+     @Inject(method = "prepareImage(Lcom/mojang/blaze3d/platform/NativeImage$InternalGlFormat;IIII)V",
+         at = @At(value = "TAIL"),
